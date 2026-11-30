@@ -8,5 +8,5 @@ export default defineConfig({
   root: path.join(here, 'demo'),
   publicDir: path.join(here, 'assets'),
   server: { fs: { allow: [here] } },
-  optimizeDeps: { entries: ['index.html', 'human.html', 'wardrobe.html', 'garments.html', 'calibrate.html', 'forge2d.html', 'forge2d-gallery.html'] },
+  optimizeDeps: { entries: ['index.html', 'human.html', 'wardrobe.html', 'garments.html', 'calibrate.html', 'forge2d.html', 'forge2d-gallery.html', 'moods.html'] },
 });

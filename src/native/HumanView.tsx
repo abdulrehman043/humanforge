@@ -10,6 +10,7 @@ import {
   HumanAvatar, HumanConfig, HumanPackage, LoadOptions, PreloadOptions, TextureTier, loadHumanPackage, warmHumanPackage,
 } from '../human/runtime';
 import { expoLoadOptions } from './humanExpo';
+import { moodBlendshapes, MoodId } from '../mood';
 
 export interface UseHumanPackageOptions extends Omit<PreloadOptions, keyof LoadOptions | 'onProgress'> {
   /** Host of the mobile texture pack, if not next to the manifest or in manifest.mobileTextures.baseUrl. */
@@ -74,6 +75,10 @@ export interface HumanViewProps {
   framing?: 'face' | 'body';
   /** ARKit-style expression weights, e.g. { mouthSmile: 1 } */
   expressions?: Record<string, number>;
+  /** Mood preset, e.g. 'joy', 'smiling', 'sad', 'angry'. Combined with `expressions` (those win per name). */
+  mood?: MoodId;
+  /** Strength of `mood`, 0..1. Default 1. */
+  moodIntensity?: number;
   background?: string;
   rotatable?: boolean;
   /**
@@ -102,7 +107,7 @@ export interface HumanViewHandle {
 
 export const HumanView = forwardRef<HumanViewHandle, HumanViewProps>(function HumanView(
   {
-    pkg, config, framing = 'face', expressions, background = '#e9ecf1', rotatable = true, textureSize = '1k',
+    pkg, config, framing = 'face', expressions, mood, moodIntensity = 1, background = '#e9ecf1', rotatable = true, textureSize = '1k',
     pixelRatio, antialias = true, maxTextureAnisotropy = 2, normalMaps = true, style, onReady,
   }, ref,
 ) {
@@ -204,9 +209,11 @@ export const HumanView = forwardRef<HumanViewHandle, HumanViewProps>(function Hu
   }, [textureSize, maxTextureAnisotropy, normalMaps, stage]);
 
   useEffect(() => {
-    for (const [k, v] of Object.entries(expressions ?? {})) stage.avatar.setExpression(k, v);
+    // reset every unit so switching moods never leaves the previous one behind
+    const w = moodBlendshapes(mood, moodIntensity, expressions);
+    for (const name of stage.avatar.expressionNames) stage.avatar.setExpression(name, w[name] ?? 0);
     requestRender();
-  }, [JSON.stringify(expressions), framing]);
+  }, [JSON.stringify(expressions), mood, moodIntensity, framing]);
 
   useEffect(() => () => { stage.avatar.dispose(); renderer.current?.dispose(); gl.current = null; renderer.current = null; }, [stage]);
 

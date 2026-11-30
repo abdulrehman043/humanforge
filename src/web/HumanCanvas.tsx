@@ -6,6 +6,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HumanAvatar, HumanConfig, HumanPackage, TextureTier } from '../human/runtime';
+import { moodBlendshapes, MoodId } from '../mood';
 
 export interface HumanCanvasProps {
   pkg: HumanPackage;
@@ -13,6 +14,10 @@ export interface HumanCanvasProps {
   framing?: 'face' | 'body';
   /** ARKit-style expression weights, e.g. { mouthSmile: 0.6 } */
   expressions?: Record<string, number>;
+  /** Mood preset, e.g. 'joy', 'smiling', 'sad', 'angry'. Combined with `expressions` (those win per name). */
+  mood?: MoodId;
+  /** Strength of `mood`, 0..1. Default 1. */
+  moodIntensity?: number;
   background?: string;
   /** Drag to turn the avatar. Default true. */
   rotatable?: boolean;
@@ -33,7 +38,7 @@ export interface HumanCanvasHandle {
 interface Stage { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; avatar: HumanAvatar; yaw: number; framing: 'face' | 'body'; frame?: number; ready: boolean }
 
 export const HumanCanvas = forwardRef<HumanCanvasHandle, HumanCanvasProps>(function HumanCanvas(
-  { pkg, config, framing = 'face', expressions, background = '#e9ecf1', rotatable = true, textureSize = '2k', className, style, onReady }, ref,
+  { pkg, config, framing = 'face', expressions, mood, moodIntensity = 1, background = '#e9ecf1', rotatable = true, textureSize = '2k', className, style, onReady }, ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
@@ -128,9 +133,10 @@ export const HumanCanvas = forwardRef<HumanCanvasHandle, HumanCanvasProps>(funct
     if (!s) return;
     s.framing = framing;
     (s.scene.background as Color).set(background);
-    for (const name of s.avatar.expressionNames) s.avatar.setExpression(name, expressions?.[name] ?? 0);
+    const w = moodBlendshapes(mood, moodIntensity, expressions);
+    for (const name of s.avatar.expressionNames) s.avatar.setExpression(name, w[name] ?? 0);
     draw();
-  }, [framing, background, JSON.stringify(expressions)]);
+  }, [framing, background, JSON.stringify(expressions), mood, moodIntensity]);
 
   useImperativeHandle(ref, () => ({
     get avatar() { return stage.current?.avatar ?? null; },

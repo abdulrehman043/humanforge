@@ -147,7 +147,7 @@ export const EDITOR_TABS: TabDef[] = [
     { kind: 'swatches', label: 'Colour', path: 'accessories.bagColor', palette: CLOTH_COLORS, showIf: (c) => c.accessories.bag !== 'none' },
   ] },
   { id: 'mood', label: 'Mood & pose', sections: [
-    { kind: 'options', title: 'Expression', cat: 'expression', path: 'expression' },
+    { kind: 'options', title: 'Mood', cat: 'expression', path: 'expression' },
     { kind: 'options', title: 'Pose', cat: 'pose', path: 'pose' },
   ] },
 ];

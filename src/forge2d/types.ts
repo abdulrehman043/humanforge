@@ -1,13 +1,15 @@
 // Versioned avatar configuration (plain JSON) and the rendering context passed to every template.
 import type { Defs } from './geom';
 import type { SkinRamp } from './palette';
+import type { MoodId } from '../mood';
 
 export const SCHEMA = 'humanforge.avatar2d' as const;
 export const SCHEMA_VERSION = 1 as const;
 export const STYLE_VERSION = 'forge-2d-v2' as const;
 
 export type FaceShapeId = 'oval' | 'round' | 'heart' | 'square' | 'long' | 'diamond';
-export type ExpressionId = 'happy' | 'neutral' | 'excited' | 'thoughtful' | 'confident' | 'sad' | 'surprised';
+/** A mood (see `MOODS` in humanforge/mood). 'happy' is the pre-0.9 name of 'smiling' and still renders. */
+export type ExpressionId = MoodId | 'happy';
 export type PoseId = 'relaxed' | 'crossed' | 'shy' | 'shrug' | 'wave' | 'hip' | 'chin';
 export type Fabric = 'matte' | 'satin' | 'chiffon' | 'jersey';
 

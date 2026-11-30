@@ -37,6 +37,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./mood": "./src/mood.ts",
     "./human": "./src/human/index.ts",
     "./human/export": "./src/human/export.ts",
     "./human/selfie": "./src/human/selfie.ts",

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Moods** for both avatars (`humanforge/mood`): `neutral`, `smiling`, `joy`, `excited`, `sad`, `angry`, `surprised`,
+  `scared`, `thoughtful`, `confident`, with `MOOD_LABELS`, aliases and `resolveMood`.
+- Forge2D: new `joy`, `angry` and `scared` faces; `mood` prop on `ForgeAvatar` / `ForgeAvatarNative`; `defaultMood` and
+  `moods` options on `ForgeEditor` / `ForgeEditorNative`; `withMood()` and `createDefaultConfig({ mood })`.
+  The editor section is now called "Mood".
+- Realistic human: `mood` and `moodIntensity` props on `HumanView` / `HumanCanvas`, `HumanAvatar.setMood()`,
+  `MOOD_BLENDSHAPES` presets and `moodBlendshapes()`.
+
+### Changed
+- Forge2D expression `happy` is renamed `smiling`. Saved configs with `happy` load as `smiling` without a validation issue,
+  and `renderAvatarSvg` still draws a raw `happy`. The `THUMBS['expression/happy']` key is now `expression/smiling`.
+- `HumanView` now resets expression units that are no longer in `expressions`, as `HumanCanvas` already did.
+
 ## 0.8.1
 
 ### Changed

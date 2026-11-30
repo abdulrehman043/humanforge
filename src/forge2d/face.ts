@@ -2,6 +2,7 @@
 // Every feature is positioned from FaceGeom anchors, so any shape x feature x expression stays aligned.
 import { CX, Pt, clamp, darken, lighten, mix, n2, polyline, ribbon, rng, sampleSpline, spline, symLoop, tone, lerp, rot } from './geom';
 import type { Ctx, ExpressionId, FaceShapeId } from './types';
+import { MOODS, MoodId, resolveMood } from '../mood';
 
 // ------------------------------------------------------------------ shapes
 // right half, top centre -> chin centre, as [half-width, y]
@@ -68,14 +69,21 @@ export interface Expr {
 }
 export const EXPRESSIONS: Record<ExpressionId, Expr> = {
   neutral:    { browLift: 0.5, browTilt: 0.15, browAsym: 0, eyeOpen: 1, squint: 0.05, smile: 0.3, open: 0, teeth: false, smirk: 0, look: [0, 0], blush: 0, mouthW: 1 },
-  happy:      { browLift: 1.2, browTilt: 0.1, browAsym: 0, eyeOpen: 0.95, squint: 0.35, smile: 0.85, open: 0, teeth: false, smirk: 0, look: [0, 0], blush: 0.3, mouthW: 1.08 },
+  smiling:    { browLift: 1.2, browTilt: 0.1, browAsym: 0, eyeOpen: 0.95, squint: 0.35, smile: 0.85, open: 0, teeth: false, smirk: 0, look: [0, 0], blush: 0.3, mouthW: 1.08 },
+  joy:        { browLift: 2.4, browTilt: 0.2, browAsym: 0, eyeOpen: 0.9, squint: 0.75, smile: 1, open: 0.55, teeth: true, smirk: 0, look: [0, 0], blush: 0.6, mouthW: 1.16 },
   excited:    { browLift: 3.5, browTilt: 0.2, browAsym: 0, eyeOpen: 1.12, squint: 0.15, smile: 1, open: 0.8, teeth: true, smirk: 0, look: [0, -0.2], blush: 0.45, mouthW: 1.2 },
   thoughtful: { browLift: 1, browTilt: 0.15, browAsym: 2.2, eyeOpen: 0.92, squint: 0, smile: 0.05, open: 0, teeth: false, smirk: 0.35, look: [3.2, -2.4], blush: 0, mouthW: 0.82 },
   confident:  { browLift: 1, browTilt: 0.05, browAsym: 1.4, eyeOpen: 0.86, squint: 0.1, smile: 0.5, open: 0, teeth: false, smirk: 1.1, look: [0, 0], blush: 0.1, mouthW: 1 },
   sad:        { browLift: 0.5, browTilt: 1.5, browAsym: 0, eyeOpen: 0.88, squint: 0, smile: -0.7, open: 0, teeth: false, smirk: 0, look: [0, 1.2], blush: 0.05, mouthW: 0.85 },
   surprised:  { browLift: 5.5, browTilt: 0.3, browAsym: 0, eyeOpen: 1.22, squint: 0, smile: 0, open: 0.95, teeth: false, smirk: 0, look: [0, 0], blush: 0.15, mouthW: 0.62 },
+  angry:      { browLift: -1.6, browTilt: -3.4, browAsym: 0, eyeOpen: 0.8, squint: 0.5, smile: -0.75, open: 0, teeth: false, smirk: 0, look: [0, 0.4], blush: 0.45, mouthW: 0.84 },
+  scared:     { browLift: 4.6, browTilt: 2.4, browAsym: 0, eyeOpen: 1.28, squint: 0, smile: -0.5, open: 0.6, teeth: true, smirk: 0, look: [-1.6, 0.4], blush: 0, mouthW: 1.02 },
+  happy:      { browLift: 1.2, browTilt: 0.1, browAsym: 0, eyeOpen: 0.95, squint: 0.35, smile: 0.85, open: 0, teeth: false, smirk: 0, look: [0, 0], blush: 0.3, mouthW: 1.08 },
 };
-export const EXPRESSION_IDS = Object.keys(EXPRESSIONS) as ExpressionId[];
+/** Selectable expressions, in mood order ('happy' is a legacy alias of 'smiling' and is not listed). */
+/** Expression parameters for an id or mood alias (unknown ids draw neutral). */
+export function exprOf(id: string): Expr { return EXPRESSIONS[id as ExpressionId] ?? EXPRESSIONS[resolveMood(id)]; }
+export const EXPRESSION_IDS: MoodId[] = [...MOODS];
 
 // ------------------------------------------------------------------ eyes
 interface EyeStyle { w: number; h: number; tilt: number; iris: number; lid: number; wing: number; lash: number; crease: boolean; sleepy: number; name: string }
@@ -96,7 +104,7 @@ const LINER = '#2a1b18';
 export function renderEyes(c: Ctx): string {
   const { d, cfg, skin, face } = c;
   const st = EYE_STYLES[cfg.face.eyes] ?? EYE_STYLES.almond;
-  const ex = EXPRESSIONS[cfg.expression];
+  const ex = exprOf(cfg.expression);
   const open = clamp(ex.eyeOpen, 0.5, 1.3) * (1 - st.sleepy);
   const w = st.w * 1.3, tilt = st.tilt;
   const h = st.h * 1.42;
@@ -203,7 +211,7 @@ export const BROW_IDS = Object.keys(BROW_STYLES);
 export function renderBrows(c: Ctx): string {
   const { cfg, face } = c;
   const st = BROW_STYLES[cfg.face.brows] ?? BROW_STYLES.soft;
-  const ex = EXPRESSIONS[cfg.expression];
+  const ex = exprOf(cfg.expression);
   const eye = EYE_STYLES[cfg.face.eyes] ?? EYE_STYLES.almond;
   let out = '';
   for (const s of [-1, 1] as const) {
@@ -277,7 +285,7 @@ export const MOUTH_IDS = Object.keys(MOUTH_STYLES);
 export function renderMouth(c: Ctx): string {
   const { d, face, skin, cfg } = c;
   const st = MOUTH_STYLES[cfg.face.mouth] ?? MOUTH_STYLES.balanced;
-  const ex = EXPRESSIONS[cfg.expression];
+  const ex = exprOf(cfg.expression);
   const w = st.w * ex.mouthW;
   const cy = face.mouthY;
   const lift = ex.smile * 4.6;
@@ -327,7 +335,7 @@ export function renderMouth(c: Ctx): string {
 // ------------------------------------------------------------------ skin-level details
 export function renderFaceBase(c: Ctx): string {
   const { d, face, skin, cfg } = c;
-  const ex = EXPRESSIONS[cfg.expression];
+  const ex = exprOf(cfg.expression);
   const base = d.linear(CX - 52, 0, CX + 52, 0, [[0, skin.light], [0.4, skin.base], [1, mix(skin.base, skin.shade, 0.5)]]);
   let out = d.volume(`<path d="${face.path}" fill="${base}"/>`, [face.path], { blur: 8, scale: 4.6, spec: 0.22 });
   const clip = d.clip(`<path d="${face.path}"/>`);

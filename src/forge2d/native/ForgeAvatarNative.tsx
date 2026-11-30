@@ -6,6 +6,8 @@ import { SvgXml } from 'react-native-svg';
 import { renderAvatarSvg } from '../render';
 import { CANVAS, hashId } from '../geom';
 import type { AvatarConfig } from '../types';
+import { withMood } from '../defaults';
+import type { MoodId } from '../../mood';
 
 /** Crop windows in canvas units. */
 export const FRAMES = {
@@ -18,6 +20,8 @@ export type Framing = keyof typeof FRAMES;
 
 export interface ForgeAvatarNativeProps {
   config: AvatarConfig;
+  /** Show this mood instead of `config.expression` (e.g. 'joy', 'smiling', 'sad', 'angry'). */
+  mood?: MoodId;
   /** width in dp; height follows the framing */
   width?: number;
   framing?: Framing;
@@ -28,7 +32,8 @@ export interface ForgeAvatarNativeProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function ForgeAvatarNative({ config, width = 160, framing = 'full', viewBox, fast, style }: ForgeAvatarNativeProps) {
+export function ForgeAvatarNative({ config: base, mood, width = 160, framing = 'full', viewBox, fast, style }: ForgeAvatarNativeProps) {
+  const config = mood ? withMood(base, mood) : base;
   const vb = viewBox ?? FRAMES[framing];
   const isFast = fast ?? (!!vb && vb[3] < 300);
   const key = JSON.stringify(config) + (vb ? vb.join(',') : '') + (isFast ? 'f' : '');
