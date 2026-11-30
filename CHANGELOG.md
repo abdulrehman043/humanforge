@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 ### Added
 - **Moods** for both avatars (`humanforge/mood`): `neutral`, `smiling`, `joy`, `excited`, `sad`, `angry`, `surprised`,
