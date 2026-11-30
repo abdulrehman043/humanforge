@@ -25,7 +25,7 @@ export function randomConfig(seed = Math.floor(Math.random() * 2 ** 31), opt: Ra
     c.face.eyeColor = pick(EYE_COLORS).hex; c.face.lipColor = pick(LIP_COLORS).hex;
     c.face.cheeks = pick([0, 1, 1, 2, 3]) as 0 | 1 | 2 | 3; c.face.freckles = pick([0, 0, 0, 1, 2]) as 0 | 1 | 2; c.face.mole = pick(['none', 'none', 'none', 'cheek', 'lip', 'chin']);
     c.face.eyeshadow = chance(0.3) ? pick(SHADOW_COLORS.slice(1)).hex : '#00000000';
-    if (!opt.keep?.expression) c.expression = pick(['happy', 'neutral', 'excited', 'thoughtful', 'confident', 'sad', 'surprised', 'happy', 'neutral'] as ExpressionId[]);
+    if (!opt.keep?.expression) c.expression = pick(['smiling', 'neutral', 'joy', 'excited', 'thoughtful', 'confident', 'sad', 'surprised', 'smiling', 'neutral'] as ExpressionId[]);
     if (!opt.keep?.pose) c.pose = pick(['relaxed', 'relaxed', 'relaxed', 'crossed', 'shy', 'shrug', 'wave', 'hip'] as PoseId[]);
     const naturalHair = HAIR_COLORS.slice(0, 11), allHair = HAIR_COLORS;
     c.hair.style = pick(ids('hair')); c.hair.color = pick(chance(0.85) ? naturalHair : allHair).hex;

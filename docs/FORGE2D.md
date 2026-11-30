@@ -167,7 +167,7 @@ something and calls `onWarn` with the reason. Saved looks (`AvatarStore`) are no
 ## Manifest and rules
 
 `buildManifest()` returns one `AssetEntry` per option (187 today: 6 face shapes, 12 skin tones, 8 eyes, 6 brows, 6 noses, 6 lips, 25 hairstyles,
-15 head coverings, 18 tops, 9 jackets, 16 bottoms, 10 dresses, 9 shoes, 27 accessories, 7 expressions, 7 poses): id, category, name, kind
+15 head coverings, 18 tops, 9 jackets, 16 bottoms, 10 dresses, 9 shoes, 27 accessories, 10 moods (expressions), 7 poses): id, category, name, kind
 (`procedural-svg` or plug-in `svg-fragment`), path, size, layers with order, anchors, variants (palette, fabrics, textures), compatibility
 tags, **status** (`draft` / `tested` / `approved`, from `assets/forge2d/review.json`), and source + licence.
 

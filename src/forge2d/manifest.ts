@@ -1,7 +1,8 @@
 // The asset manifest: one entry per selectable option, built from the live template registries (plus plug-in assets).
 import { CANVAS, CX } from './geom';
 import { LAYER_ORDER, LayerId } from './layers';
-import { EXPRESSIONS, EYE_STYLES, BROW_STYLES, NOSE_STYLES, MOUTH_STYLES, FACE_SHAPES } from './face';
+import { MOOD_LABELS } from '../mood';
+import { EXPRESSION_IDS, EYE_STYLES, BROW_STYLES, NOSE_STYLES, MOUTH_STYLES, FACE_SHAPES } from './face';
 import { SKIN_TONES } from './palette';
 import { HAIRS } from './hairs';
 import { HEADWEAR } from './headwear';
@@ -79,7 +80,7 @@ export function buildManifest(): AssetEntry[] {
   SCARVES.forEach((g) => m.push(entry('scarf', g.id, g.name, ['accessory.body'], ['neckBase'], { variants: { colors: 'cloth' } })));
   BAGS.forEach((g) => m.push(entry('bag', g.id, g.name, ['accessory.bag'], ['shoulderL', 'hip'], { variants: { colors: 'cloth' } })));
   HAIR_ACCESSORIES.forEach((g) => m.push(entry('hairAccessory', g.id, g.name, ['accessory.head'], ['head'], { variants: { colors: 'cloth' } })));
-  Object.keys(EXPRESSIONS).forEach((id) => m.push(entry('expression', id, id[0].toUpperCase() + id.slice(1), ['face.features'], ['eyeLine', 'chin'])));
+  EXPRESSION_IDS.forEach((id) => m.push(entry('expression', id, MOOD_LABELS[id], ['face.features'], ['eyeLine', 'chin'])));
   Object.entries(POSES).forEach(([id, p]) => m.push(entry('pose', id, p.name, ['arms.mid', 'arms.front'], ['shoulderL', 'shoulderR'])));
   // plug-in assets
   for (const a of listExternal()) {

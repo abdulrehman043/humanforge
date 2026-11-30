@@ -4,6 +4,7 @@ import { DEFAULT_CONFIG } from './defaults';
 import { buildManifest, Category } from './manifest';
 import { checkRules } from './compat';
 import { isHex } from './geom';
+import { MOOD_ALIASES } from '../mood';
 
 export interface ValidationIssue { path: string; code: 'schema' | 'version' | 'type' | 'enum' | 'color' | 'missing-asset' | 'rule'; severity: 'error' | 'warning' | 'info'; message: string }
 
@@ -68,10 +69,13 @@ export function normalizeConfig(input: unknown): { config: AvatarConfig; issues:
     issues.push({ path: '', code: 'schema', severity: 'error', message: 'Configuration must be an object; using the default avatar.' });
     return { config: cfg, issues };
   }
-  const src = input as any;
+  const src = { ...(input as any) };
   if (src.schema !== SCHEMA) issues.push({ path: 'schema', code: 'schema', severity: 'warning', message: `Expected schema "${SCHEMA}".` });
   if (typeof src.version !== 'number' || src.version > SCHEMA_VERSION) issues.push({ path: 'version', code: 'version', severity: 'warning', message: `Unsupported config version ${String(src.version)}; reading it as version ${SCHEMA_VERSION}.` });
   const ids = knownIds();
+  // legacy expression names (e.g. 'happy' before 0.9) map to their mood silently
+  const alias = typeof src.expression === 'string' ? MOOD_ALIASES[src.expression] : undefined;
+  if (alias) src.expression = alias;
   for (const sp of SPECS) {
     const v = get(src, sp.path);
     const def = get(DEFAULT_CONFIG, sp.path);

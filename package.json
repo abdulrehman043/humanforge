@@ -1,6 +1,6 @@
 {
   "name": "humanforge",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Open-source avatar SDK for React and React Native: realistic MakeHuman-based 3D humans (CC0) and a women-first 2D avatar creator (Forge2D) with hijabs, modest wear and a rules engine.",
   "license": "MIT",
   "author": "abdulrehman043",
@@ -37,6 +37,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./mood": "./src/mood.ts",
     "./human": "./src/human/index.ts",
     "./human/export": "./src/human/export.ts",
     "./human/selfie": "./src/human/selfie.ts",

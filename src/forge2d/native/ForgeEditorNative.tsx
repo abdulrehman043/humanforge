@@ -6,7 +6,8 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWin
 import { SvgXml } from 'react-native-svg';
 import { renderAvatarSvg } from '../render';
 import { CANVAS, hashId } from '../geom';
-import { DEFAULT_CONFIG } from '../defaults';
+import { DEFAULT_CONFIG, withMood } from '../defaults';
+import { MOODS, MoodId } from '../../mood';
 import { buildManifest, Category } from '../manifest';
 import { errorsIfSet, resolveConfig } from '../compat';
 import { randomConfig } from '../random';
@@ -72,6 +73,13 @@ const Thumb = React.memo(function Thumb({ cat, opt, selected, disabled, size, on
 
 export interface ForgeEditorNativeProps {
   defaultValue?: AvatarConfig;
+  /**
+   * Mood the avatar starts in, and returns to on Reset (e.g. 'joy', 'smiling', 'sad', 'angry').
+   * Applied over `defaultValue` unless that config already sets an expression.
+   */
+  defaultMood?: MoodId;
+  /** Moods offered in the Mood tab (default: all of MOODS). */
+  moods?: MoodId[];
   onChange?: (c: AvatarConfig) => void;
   /** called on Save with the config and a portable SVG string of the avatar (share or store it as you like) */
   onSave?: (c: AvatarConfig, svg: string) => void;
@@ -79,10 +87,18 @@ export interface ForgeEditorNativeProps {
   store?: AvatarStore;
 }
 
-export function ForgeEditorNative({ defaultValue, onChange, onSave, store: storeProp }: ForgeEditorNativeProps) {
+export function ForgeEditorNative({ defaultValue, defaultMood, moods, onChange, onSave, store: storeProp }: ForgeEditorNativeProps) {
   const store = useMemo(() => storeProp ?? new AvatarStore(), [storeProp]);
-  const initial = useMemo(() => normalizeConfig(defaultValue ?? DEFAULT_CONFIG), [defaultValue]);
-  const [cfg, setCfg] = useState<AvatarConfig>(initial.config);
+  const allowedMoods = useMemo(() => new Set<string>(moods?.length ? moods : MOODS), [moods?.join()]);
+  const startMood = defaultMood ?? (moods?.length ? moods[0] : undefined);
+  const base = useMemo(() => {
+    const src = defaultValue ?? DEFAULT_CONFIG;
+    return startMood && (!defaultValue || !defaultValue.expression) ? withMood(src, startMood) : src;
+  }, [defaultValue, startMood]);
+  const initial = useMemo(() => normalizeConfig(base), [base]);
+  // keep the avatar inside the app's mood list
+  const fitMood = (c: AvatarConfig) => (allowedMoods.has(c.expression) ? c : withMood(c, startMood ?? [...allowedMoods][0]));
+  const [cfg, setCfg] = useState<AvatarConfig>(() => fitMood(initial.config));
   const [issues, setIssues] = useState<ValidationIssue[]>(initial.issues.filter((i) => i.severity !== 'info'));
   const [tab, setTab] = useState('face');
   const [zoom, setZoom] = useState(false);
@@ -93,7 +109,7 @@ export function ForgeEditorNative({ defaultValue, onChange, onSave, store: store
   const { width, height } = useWindowDimensions();
   const wide = width >= 760;
   const manifest = useMemo(() => buildManifest(), []);
-  const opts = useCallback((cat: Category): Opt[] => manifest.filter((e) => e.category === cat).map((e) => ({ id: e.optionId, name: e.name })), [manifest]);
+  const opts = useCallback((cat: Category): Opt[] => manifest.filter((e) => e.category === cat && (cat !== 'expression' || allowedMoods.has(e.optionId))).map((e) => ({ id: e.optionId, name: e.name })), [manifest, allowedMoods]);
 
   useEffect(() => { store.list().then(setSaved).catch(() => {}); }, [store]);
   useEffect(() => { onChange?.(cfg); }, [cfg]);
@@ -109,8 +125,8 @@ export function ForgeEditorNative({ defaultValue, onChange, onSave, store: store
   const previewXml = useMemo(() => renderAvatarSvg(cfg, { portable: true, fast: !settled, viewBox: zoom ? [50, 12, 300, 340] : undefined, width: 400, uid: `m${hashId(JSON.stringify(cfg) + zoom)}${settled ? 'q' : 'f'}` }), [cfg, zoom, settled]);
   const aspect = zoom ? 340 / 300 : CANVAS.h / CANVAS.w;
 
-  const randomize = () => { setSeed((n) => n + 1); setCfg(randomConfig(seed * 7919 + (Date.now() % 9973))); setIssues([]); };
-  const reset = () => { setCfg(clone(DEFAULT_CONFIG)); setIssues([]); };
+  const randomize = () => { setSeed((n) => n + 1); setCfg(fitMood(randomConfig(seed * 7919 + (Date.now() % 9973)))); setIssues([]); };
+  const reset = () => { setCfg(fitMood(startMood ? withMood(clone(DEFAULT_CONFIG), startMood) : clone(DEFAULT_CONFIG))); setIssues([]); };
   const doSave = async () => { await store.save(name.trim() || 'My avatar', cfg); setSaved(await store.list()); onSave?.(cfg, renderAvatarSvg(cfg, { portable: true, width: 800, uid: 'save' })); };
   const doLoad = async (n: string) => { const r = await store.load(n); if (!r) return; setCfg(r.config); setIssues(r.issues.filter((i) => i.severity !== 'info')); setName(n); };
   const doRemove = async (n: string) => { await store.remove(n); setSaved(await store.list()); };

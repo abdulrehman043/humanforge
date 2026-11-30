@@ -14,6 +14,8 @@ import { registerAsset, unregisterAsset } from '../src/forge2d/external';
 import { existsSync, readFileSync } from 'node:fs';
 import { Defs, CANVAS } from '../src/forge2d/geom';
 import { HAIRS } from '../src/forge2d/hairs';
+import { createDefaultConfig, withMood } from '../src/forge2d/defaults';
+import { MOODS, MOOD_BLENDSHAPES, moodBlendshapes, resolveMood } from '../src/mood';
 
 let fails = 0, passes = 0;
 const check = (ok: boolean, msg: string) => { if (!ok) { fails++; console.error('FAIL', msg); } else { passes++; console.log('  ok', msg); } };
@@ -231,6 +233,25 @@ const manifest = buildManifest();
   check(renderAvatarSvg(cfg).includes('fill="#123456"'), 'plug-in artwork is rendered with the chosen colour');
   unregisterAsset('hairAccessory', 'test-badge');
   check(normalizeConfig(cfg).config.accessories.hairAccessory === 'none', 'removing a plug-in falls back gracefully');
+}
+
+// ---- moods
+{
+  const ids = buildManifest().filter((e) => e.category === 'expression').map((e) => e.optionId);
+  check(MOODS.every((m) => ids.includes(m)) && ids.length === MOODS.length, `every mood is a selectable expression (${ids.join(', ')})`);
+  const svgs = MOODS.map((m) => renderAvatarSvg(withMood(DEFAULT_CONFIG, m), { uid: 'mood' }));
+  check(new Set(svgs).size === MOODS.length, 'each mood draws a different face');
+  check(validateConfig(withMood(DEFAULT_CONFIG, 'angry')).ok && validateConfig(withMood(DEFAULT_CONFIG, 'joy')).ok, 'joy and angry configs validate');
+  const legacy = normalizeConfig(withCfg((c) => { c.expression = 'happy'; }));
+  check(legacy.config.expression === 'smiling' && legacy.issues.length === 0, "legacy 'happy' loads as 'smiling' without issues");
+  check(renderAvatarSvg(withCfg((c) => { c.expression = 'happy'; }), { uid: 'h' }) === renderAvatarSvg(withMood(DEFAULT_CONFIG, 'smiling'), { uid: 'h' }), "raw 'happy' still renders like 'smiling'");
+  check(createDefaultConfig({ mood: 'sad' }).expression === 'sad' && DEFAULT_CONFIG.expression === 'neutral', 'createDefaultConfig sets the starting mood without touching the default');
+  check(withMood(DEFAULT_CONFIG, 'nonsense').expression === 'neutral' && resolveMood('Mad') === 'angry', 'unknown moods fall back to neutral; aliases resolve');
+  const names = new Set(Object.values(JSON.parse(readFileSync('assets/human/manifest.json', 'utf8')).expressions as Record<string, string>));
+  const unknown = Object.values(MOOD_BLENDSHAPES).flatMap((w) => Object.keys(w)).filter((n) => !names.has(n));
+  check(unknown.length === 0, `3D mood presets only use blendshapes the human ships${unknown.length ? ': ' + unknown.join(', ') : ''}`);
+  const half = moodBlendshapes('joy', 0.5, { jawOpen: 0.9 });
+  check(half.mouthSmile === 0.5 && half.jawOpen === 0.9, 'mood intensity scales the preset and explicit expressions win');
 }
 
 console.log(`\n${passes} passed, ${fails} failed`);

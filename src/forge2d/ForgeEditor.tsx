@@ -1,7 +1,8 @@
 // HumanForge 2D avatar editor (web, React). Mobile-first: preview on top, options below; side by side on desktop.
 import React, { Component, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { renderAvatarLayers, renderAvatarSvg } from './render';
-import { DEFAULT_CONFIG } from './defaults';
+import { DEFAULT_CONFIG, withMood } from './defaults';
+import { MOODS, MoodId } from '../mood';
 import { buildManifest, Category } from './manifest';
 import { errorsIfSet, resolveConfig } from './compat';
 import { randomConfig } from './random';
@@ -183,16 +184,31 @@ type TabId = (typeof TABS)[number][0];
 
 export interface ForgeEditorProps {
   defaultValue?: AvatarConfig;
+  /**
+   * Mood the avatar starts in, and returns to on Reset (e.g. 'joy', 'smiling', 'sad', 'angry').
+   * Applied over `defaultValue` unless that config already sets an expression.
+   */
+  defaultMood?: MoodId;
+  /** Moods offered in the Mood tab (default: all of MOODS). */
+  moods?: MoodId[];
   onChange?: (c: AvatarConfig) => void;
   onSave?: (c: AvatarConfig, svg: string) => void;
   store?: AvatarStore;
   style?: React.CSSProperties;
 }
 
-export function ForgeEditor({ defaultValue, onChange, onSave, store: storeProp, style }: ForgeEditorProps) {
+export function ForgeEditor({ defaultValue, defaultMood, moods, onChange, onSave, store: storeProp, style }: ForgeEditorProps) {
   const store = useMemo(() => storeProp ?? new AvatarStore(), [storeProp]);
-  const initial = useMemo(() => normalizeConfig(defaultValue ?? DEFAULT_CONFIG), [defaultValue]);
-  const [cfg, setCfg] = useState<AvatarConfig>(initial.config);
+  const allowedMoods = useMemo(() => new Set<string>(moods?.length ? moods : MOODS), [moods?.join()]);
+  const startMood = defaultMood ?? (moods?.length ? moods[0] : undefined);
+  const base = useMemo(() => {
+    const src = defaultValue ?? DEFAULT_CONFIG;
+    return startMood && (!defaultValue || !defaultValue.expression) ? withMood(src, startMood) : src;
+  }, [defaultValue, startMood]);
+  const initial = useMemo(() => normalizeConfig(base), [base]);
+  // keep the avatar inside the app's mood list
+  const fitMood = (c: AvatarConfig) => (allowedMoods.has(c.expression) ? c : withMood(c, startMood ?? [...allowedMoods][0]));
+  const [cfg, setCfg] = useState<AvatarConfig>(() => fitMood(initial.config));
   const [issues, setIssues] = useState<ValidationIssue[]>(initial.issues.filter((i) => i.severity !== 'info'));
   const [tab, setTab] = useState<TabId>('face');
   const [ready, setReady] = useState(false);
@@ -204,7 +220,7 @@ export function ForgeEditor({ defaultValue, onChange, onSave, store: storeProp, 
   const [busy, setBusy] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const manifest = useMemo(() => buildManifest(), []);
-  const opts = useCallback((cat: Category): Opt[] => manifest.filter((e) => e.category === cat).map((e) => ({ id: e.optionId, name: e.name })), [manifest]);
+  const opts = useCallback((cat: Category): Opt[] => manifest.filter((e) => e.category === cat && (cat !== 'expression' || allowedMoods.has(e.optionId))).map((e) => ({ id: e.optionId, name: e.name })), [manifest, allowedMoods]);
 
   useEffect(() => { const t = setTimeout(() => setReady(true), 30); store.list().then(setSaved).catch(() => {}); return () => clearTimeout(t); }, [store]);
   useEffect(() => { onChange?.(cfg); }, [cfg]);
@@ -212,8 +228,8 @@ export function ForgeEditor({ defaultValue, onChange, onSave, store: storeProp, 
 
   const set = (path: string, v: unknown) => { setCfg((c) => setPath(c, path, v)); setIssues([]); };
   const resolved = useMemo(() => resolveConfig(cfg), [cfg]);
-  const randomize = () => { const next = randomConfig(seed * 7919 + Date.now() % 9973, { keep: { skin: false } }); setSeed((s) => s + 1); setCfg(next); setIssues([]); };
-  const reset = () => { setCfg(clone(DEFAULT_CONFIG)); setIssues([]); };
+  const randomize = () => { const next = randomConfig(seed * 7919 + Date.now() % 9973, { keep: { skin: false } }); setSeed((s) => s + 1); setCfg(fitMood(next)); setIssues([]); };
+  const reset = () => { setCfg(fitMood(startMood ? withMood(clone(DEFAULT_CONFIG), startMood) : clone(DEFAULT_CONFIG))); setIssues([]); };
   const doSave = async () => { await store.save(name.trim() || 'My avatar', cfg); setSaved(await store.list()); onSave?.(cfg, renderAvatarSvg(cfg, { width: 800, uid: 'save' })); };
   const download = (name: string, blob: Blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   const exportSvg = () => download('avatar.svg', new Blob([renderAvatarSvg(cfg, { width: 800, uid: 'exp' })], { type: 'image/svg+xml' }));
@@ -290,7 +306,7 @@ export function ForgeEditor({ defaultValue, onChange, onSave, store: storeProp, 
         <Sec title="Bags"><OptionGrid cat="bag" path="accessories.bag" cfg={cfg} options={opts('bag')} optional onPick={(v) => set('accessories.bag', v)} />
           {cfg.accessories.bag !== 'none' && <div className="hf-row"><b>Colour</b><Swatches list={CLOTH_COLORS} value={cfg.accessories.bagColor} onPick={(h) => h && set('accessories.bagColor', h)} /></div>}</Sec></>);
       case 'mood': return (<>
-        <Sec title="Expression"><OptionGrid cat="expression" path="expression" cfg={cfg} options={opts('expression')} onPick={(v) => set('expression', v)} /></Sec>
+        <Sec title="Mood"><OptionGrid cat="expression" path="expression" cfg={cfg} options={opts('expression')} onPick={(v) => set('expression', v)} /></Sec>
         <Sec title="Pose"><OptionGrid cat="pose" path="pose" cfg={cfg} options={opts('pose')} onPick={(v) => set('pose', v)} /></Sec></>);
       case 'saved': return (<>
         <Sec title="Save this look">

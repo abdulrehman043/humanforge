@@ -4,7 +4,7 @@ An open-source avatar SDK for React and React Native, built as an open alternati
 avatar builders such as MetaPerson Creator. It has two avatar systems:
 
 - **Forge2D** (`humanforge/forge2d`): a women-first, full-body **2D** avatar creator drawn entirely as SVG, with hijabs,
-  modest wear, 25 hairstyles, poses, expressions and a compatibility-rules engine. Editors for **React** (`ForgeEditor`) and
+  modest wear, 25 hairstyles, poses, [moods](#moods) and a compatibility-rules engine. Editors for **React** (`ForgeEditor`) and
   **React Native** (`ForgeEditorNative`, via `react-native-svg`). No GL, no paid services. [Jump to it](#forge2d-2d-avatar-creator).
 - **Realistic human** (`humanforge/human`): MakeHuman-based 3D humans with sliders, a Mixamo rig and ARKit blendshapes. [Jump to it](#realistic-human).
 
@@ -12,7 +12,7 @@ avatar builders such as MetaPerson Creator. It has two avatar systems:
 | --- | --- | --- |
 | Look | Dimensional rendered-cartoon style, full body, fashion-avatar proportions | Photoreal skin, eyes, hair cards, clothes |
 | Base | Procedural SVG (no image files) | MakeHuman / MPFB2 human (CC0), 26.7k-triangle body |
-| Customization | 6 face shapes, 12 skin tones, 25 hairstyles, 15 head coverings (8 hijab wraps), 18 tops, 9 jackets, 16 bottoms, 10 dresses, 9 shoes, 27 accessories, 7 expressions, 7 poses | 11 macro + 57 detail morph sliders, 20 skins, 9 eye colors, 12 brows, 4 lashes, 19 hairstyles, 28 outfits, 6 shoes |
+| Customization | 6 face shapes, 12 skin tones, 25 hairstyles, 15 head coverings (8 hijab wraps), 18 tops, 9 jackets, 16 bottoms, 10 dresses, 9 shoes, 27 accessories, 10 moods, 7 poses | 11 macro + 57 detail morph sliders, 20 skins, 9 eye colors, 12 brows, 4 lashes, 19 hairstyles, 28 outfits, 6 shoes |
 | Platforms | React (DOM) and React Native (`react-native-svg`) | three.js on web, expo-gl on React Native |
 | Download | 0 (code only) | ~1.4 MB one-time core + ~0.3–0.8 MB per look (gzipped, cached on device) |
 | Export | SVG string, PNG, JSON config | Compressed GLB (~3 MB with textures, sparse blendshapes) |
@@ -40,6 +40,38 @@ The configuration is plain versioned JSON, shared by both platforms. React Nativ
 `react-native-svg` does not implement SVG lighting filters natively. The React Native path is verified on react-native-web but
 **not on a physical device yet**. Full documentation, the proportion guide, QA results, known visual limits and how to add assets:
 [docs/FORGE2D.md](docs/FORGE2D.md).
+
+## Moods
+
+Both avatars share one list of moods: `neutral`, `smiling`, `joy`, `excited`, `sad`, `angry`, `surprised`, `scared`,
+`thoughtful` and `confident` (`MOODS`, `MoodId` and `MOOD_LABELS` from `humanforge/mood`, also re-exported by
+`humanforge/forge2d` and `humanforge/human`). Your app chooses the mood the avatar shows by default:
+
+![Forge2D moods](docs/forge2d/moods.png)
+
+```tsx
+// Forge2D: show a saved avatar in any mood (overrides config.expression)
+<ForgeAvatar config={saved} mood="joy" />
+<ForgeAvatarNative config={saved} mood="sad" width={96} framing="head" />
+
+// Forge2D editors: the mood new avatars start in (and Reset returns to), and which moods to offer
+<ForgeEditor defaultMood="smiling" moods={['smiling', 'joy', 'sad', 'angry']} />
+<ForgeEditorNative defaultMood="smiling" />
+
+// Forge2D configs
+import { createDefaultConfig, withMood } from 'humanforge/forge2d';
+const config = createDefaultConfig({ mood: 'joy' });
+const angry = withMood(saved, 'angry');
+
+// Realistic human: a blendshape preset per mood; `expressions` still win per blendshape
+<HumanView pkg={pkg} config={config} mood="joy" moodIntensity={0.8} />
+<HumanCanvas pkg={pkg} config={config} mood="angry" expressions={{ jawOpen: 0.2 }} />
+ref.current.avatar.setMood('sad');            // imperatively, e.g. from a chat sentiment
+```
+
+`defaultMood` is applied over `defaultValue` unless that config already sets `expression`, so a user's saved choice is kept.
+`'happy'` (the pre-0.9 name) still loads as `smiling`. The 3D presets (`MOOD_BLENDSHAPES`) use only the ARKit-named units the
+human package ships; `moodBlendshapes(mood, intensity, overrides)` returns the weights if you drive the morphs yourself.
 
 ## Realistic human
 

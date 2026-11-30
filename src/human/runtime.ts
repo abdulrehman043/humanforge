@@ -12,6 +12,7 @@ import { gunzipSync } from 'fflate';
 import { DETAIL_SLIDERS } from './sliders';
 import { GlbPrimitive, readGlb, toFloat } from './glb';
 import { clothingInfo } from './catalog';
+import { moodBlendshapes, MoodId } from '../mood';
 
 // ---------------------------------------------------------------- config
 export interface HumanConfig {
@@ -551,6 +552,15 @@ export class HumanAvatar {
     }
   }
   get expressionNames() { return this.exprNames.map((u) => this.alias(u)); }
+
+  /**
+   * Show a mood ('joy', 'smiling', 'sad', 'angry', ...): resets every expression, then applies the mood's
+   * blendshape preset scaled by `intensity` (0..1). `overrides` are extra ARKit weights that win per name.
+   */
+  setMood(mood: MoodId | string, intensity = 1, overrides?: Record<string, number>) {
+    const w = moodBlendshapes(mood, intensity, overrides);
+    for (const name of this.expressionNames) this.setExpression(name, w[name] ?? 0);
+  }
 
   private texture(key: string, nativeSize: number): Promise<Texture> {
     return this.pkg.getTexture(key, this.textureSize, nativeSize).then((tex) => {
