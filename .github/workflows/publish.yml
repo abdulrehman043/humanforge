@@ -25,10 +25,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # no registry-url: it would write an .npmrc with a placeholder token, and trusted publishing needs no token
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
 
       # trusted publishing needs npm 11.5.1 or newer
       - run: npm install -g npm@^11.5.1
@@ -63,4 +63,5 @@ jobs:
         run: npx tsx scripts/forge2d-test.mts && npx tsx scripts/fit-test.mts && npx tsx scripts/editor-test.mts
 
       - if: steps.published.outputs.skip != 'true'
-        run: npm publish --access public
+        # verbose: logs the trusted-publishing (OIDC) exchange, so a rejected publish says why
+        run: npm --version && npm publish --access public --loglevel verbose
