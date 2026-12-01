@@ -421,6 +421,21 @@ npm run demo:forge2d-native   # the React Native Forge2D editor on react-native-
 npm run qa:forge2d            # pixel QA for Forge2D
 ```
 
+### Releasing
+
+Releases are published to npm by GitHub Actions ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) with npm
+trusted publishing, so no npm token or one-time password is needed:
+
+1. Bump `version` in `package.json`, add the changelog entry and merge to `main`.
+2. Tag that commit and push the tag:
+   ```bash
+   git tag v0.9.0 && git push origin v0.9.0
+   ```
+
+The workflow checks that the tag matches `package.json`, runs the typecheck and tests, then publishes with provenance. It skips a
+version that is already on npm. One-time setup on npmjs.com: package **humanforge** → **Settings** → **Trusted Publisher** →
+**GitHub Actions**, with owner `abdulrehman043`, repository `humanforge` and workflow `publish.yml`.
+
 ## Status and limits
 
 - **Verified:** the asset build, the decoder and smoke tests, and the web runtime (shape sliders,

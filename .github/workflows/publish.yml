@@ -1,0 +1,66 @@
+# Publishes humanforge to npm when a version tag (v1.2.3) is pushed.
+# Uses npm trusted publishing (OIDC): no npm token or one-time password is stored anywhere.
+# One-time setup on npmjs.com: package humanforge -> Settings -> Trusted Publisher -> GitHub Actions,
+#   owner abdulrehman043, repository humanforge, workflow file publish.yml.
+# Release:  bump "version" in package.json, update CHANGELOG.md, merge to main, then
+#   git tag v<version> && git push origin v<version>
+name: Publish to npm
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: # re-run by hand from the Actions tab, e.g. after fixing the npm settings
+
+permissions:
+  contents: read
+  id-token: write # lets npm verify this workflow (trusted publishing + provenance)
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # trusted publishing needs npm 11.5.1 or newer
+      - run: npm install -g npm@^11.5.1
+
+      - name: Tag matches package.json version
+        if: github.ref_type == 'tag'
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $VERSION"
+            exit 1
+          fi
+
+      - name: Skip if this version is already on npm
+        id: published
+        run: |
+          NAME="$(node -p "require('./package.json').name")@$(node -p "require('./package.json').version")"
+          if npm view "$NAME" version >/dev/null 2>&1; then
+            echo "$NAME is already published; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # peer dependencies of the optional React Native / three.js integrations conflict, hence --legacy-peer-deps
+      - if: steps.published.outputs.skip != 'true'
+        run: npm ci --legacy-peer-deps
+
+      - if: steps.published.outputs.skip != 'true'
+        run: npm run typecheck
+
+      # the Forge2D, fit and editor suites run from the repo alone (human-smoke needs the generated mobile texture pack)
+      - if: steps.published.outputs.skip != 'true'
+        run: npx tsx scripts/forge2d-test.mts && npx tsx scripts/fit-test.mts && npx tsx scripts/editor-test.mts
+
+      - if: steps.published.outputs.skip != 'true'
+        run: npm publish --access public
